@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>📊 Visualización interactiva: Crisis hídrica y reutilización de aguas grises</title>
+    <!-- Chart.js CDN para gráficos limpios e interactivos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #eef5f2 0%, #dde9e4 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1.5rem;
+        }
+
+        /* contenedor principal que aloja los dos gráficos */
+        .dashboard {
+            max-width: 1300px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* encabezado creativo */
+        .header-graficos {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header-graficos h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0f4c5c, #1d8a75);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .header-graficos p {
+            color: #2c5a55;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            font-size: 1.05rem;
+            border-bottom: 2px dashed #89bfb0;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        .grid-graficos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+
+        .card-grafico {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.25);
+            padding: 1.5rem 1.8rem 2rem 1.8rem;
+            flex: 1;
+            min-width: 320px;
+            transition: transform 0.2s ease;
+            border: 1px solid rgba(45, 148, 125, 0.3);
+        }
+
+        .card-grafico:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-grafico h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1e5d56;
+            border-left: 5px solid #2c9e8c;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .canvas-container {
+            position: relative;
+            height: auto;
+            margin: 1.2rem 0;
+        }
+
+        canvas {
+            max-height: 320px;
+            width: 100%;
+        }
+
+        .info-interactiva {
+            background: #f0faf7;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #144e47;
+            border-left: 4px solid #2c9e8c;
+        }
+
+        .slider-box {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-box label {
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #cbdcd8;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #1f8a76;
+            cursor: pointer;
+            box-shadow: 0 0 4px #0f4c5c;
+            border: none;
+        }
+
+        .valor-dinamico {
+            font-weight: 800;
+            background: #e2f0ec;
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            display: inline-block;
+        }
+
+        .badge-agua {
+            background: #d9f0ec;
+            border-radius: 30px;
+            padding: 0.2rem 0.9rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #0f5c4f;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.8rem;
+            color: #3b6e64;
+        }
+
+        button {
+            background: #268e7a;
+            border: none;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        button:hover {
+            background: #0f6a5a;
+        }
+
+        @media (max-width: 750px) {
+            .card-grafico { padding: 1.2rem; }
+            .header-graficos h1 { font-size: 1.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header-graficos">
+        <h1><i class="fas fa-chalkboard-user"></i> 💧 Reutilización del agua vs. Crisis hídrica en Chile · Biobío</h1>
+        <p>📉 Escasez hídrica · Aguas grises como solución estratégica · Interactúa con los gráficos</p>
+    </div>
+
+    <div class="grid-graficos">
+        <!-- GRÁFICO 1: Estrés hídrico histórico y proyección (comparativa) + interactividad con slider de año -->
+        <div class="card-grafico">
+            <h2><i class="fas fa-tachometer-alt"></i> Estrés hídrico en Chile</h2>
+            <div class="canvas-container">
+                <canvas id="graficoEstrés" width="500" height="300" style="max-width:100%; height:auto;"></canvas>
+            </div>
+            <div class="slider-box">
+                <label><span><i class="fas fa-calendar-alt"></i> Ajusta el año <strong style="color:#0f5c4f;">(proyección interactiva)</strong></span> <span id="añoSeleccionado" class="valor-dinamico">2040</span></label>
+                <input type="range" id="sliderAnio" min="2025" max="2050" step="1" value="2040">
+                <div class="info-interactiva" id="descripcionEstrés">
+                    📍 <strong>En 2040:</strong> Chile podría usar más del 80% del agua renovable disponible → estrés hídrico extremo. La reutilización de aguas grises reduce presión.
+                </div>
+                <button id="resetEstrésBtn"><i class="fas fa-undo-alt"></i> Ver proyección 2040 (referencia WRI)</button>
+            </div>
+        </div>
+
+        <!-- GRÁFICO 2: Potencial de ahorro de agua potable mediante reutilización de aguas grises en hogares del Biobío -->
+        <div class="card-grafico">
+            <h2><i class="fas fa-home"></i> Ahorro con aguas grises · Biobío</h2>
+            <div class="canvas-container">
+                <canvas id="graficoAhorro" width="500" height="300" style="max-width:100%; height:auto;"></canvas>
+            </div>
+            <div class="slider-box">
+                <label><span><i class="fas fa-users"></i> Porcentaje de viviendas que implementan reutilización</span> <span id="porcentajeValue" class="valor-dinamico">30%</span></label>
+                <input type="range" id="sliderViviendas" min="0" max="100" step="5" value="30">
+                <div class="info-interactiva" id="infoAhorro">
+                    💡 Con un <strong>30%</strong> de hogares reutilizando aguas grises (duchas, lavamanos) se ahorrarían ~<strong>12.6 millones de litros/día</strong> en la región. ¡Impacto real!
+                </div>
+                <button id="resetAhorroBtn"><i class="fas fa-chart-line"></i> Escenario recomendado (60%)</button>
+            </div>
+            <div class="badge-agua" style="margin-top: 12px; display: inline-block;">
+                <i class="fas fa-recycle"></i> Aguas grises: duchas, lavaderos, lavatorios (sin excretas) · Ley N°21.075
+            </div>
+        </div>
+    </div>
+    <footer>
+        🌿 Datos basados en World Resources Institute, DGA, estimaciones de potencial de reutilización en región del Biobío.  
+        La reutilización de aguas grises disminuye extracción desde ríos y napas, mitigando la megasequía.
+    </footer>
+</div>
+
+<script>
+    // =================== GRÁFICO 1: Estrés Hídrico (Base + proyección slider) ===================
+    const ctx1 = document.getElementById('graficoEstrés').getContext('2d');
+    
+    // Datos base: porcentaje de estrés hídrico (uso vs disponibilidad) para años clave, pero el slider manejará dinámicamente una línea + punto actualizado.
+    // Usaremos un gráfico de barras o líneas: mantendremos barras históricas fijas, y agregaremos un punto "proyectado" que cambiará con el slider.
+    // Para mejor experiencia: gráfico de barras para años históricos + línea para proyección dinámica.
+    
+    // Años base fijos (históricos y referencia)
+    const añosBase = ['1990', '2000', '2010', '2020', '2030', '2040', '2050'];
+    // Valores de estrés base (% del agua utilizada sobre disponible) - datos referenciales científicos (basados en informes WRI tendencia)
+    // 1990: 45%, 2000: 52%, 2010: 62%, 2020: 72%, 2030: 79%, 2040: 84%, 2050: 89% (tendencia)
+    const valoresBase = [45, 52, 62, 72, 79, 84, 89];
+    
+    let chartEstrés;
+    
+    function crearGraficoEstrés(valorProyectadoPersonalizado = null, añoPersonalizado = null) {
+        // Si recibimos valor personalizado (para el año del slider) reemplazamos el valor correspondiente al año en el array
+        // Pero para que sea más interactivo, mostraremos una "barra dinámica" que se resalta o una línea extra. 
+        // Usaremos un dataset doble: barras históricas fijas con color, y una barra "destacada" para el año seleccionado.
+        // Para simplificar y ser claros: generamos dataset histórico fijo y dataset móvil que se actualiza según el año slider.
+        // Pero mantengamos los años fijos visualmente y modificamos el valor del año seleccionado en el gráfico (actualizando dataset)
+        if (chartEstrés) chartEstrés.destroy();
+        
+        const añoSlider = añoPersonalizado !== null ? añoPersonalizado : 2040;
+        let nuevoValor;
+        if (valorProyectadoPersonalizado !== null) {
+            nuevoValor = valorProyectadoPersonalizado;
+        } else {
+            // función de estimación: según año, entre 2025 y 2050: interpolación lineal entre 2020(72%) y 2050(89%)
+            let t = (añoSlider - 2020) / (2050 - 2020);
+            let baseVal = 72 + t * (89 - 72);
+            nuevoValor = Math.min(95, Math.max(70, Math.round(baseVal)));
+        }
+        
+        // Construimos arrays de datos: para cada año, mostramos el valor histórico fijo EXCEPTO para el año seleccionado que se reemplaza por el nuevoValor
+        const añosMostrar = [...añosBase];
+        const valoresHistoricos = [...valoresBase];
+        // determinar si el año seleccionado está en nuestra lista, si no, lo agregamos? pero para mantener diseño sencillo, solo trabajamos con añosBase
+        // Pero los años base incluyen 2040, 2050. Manejamos que el slider solo afecte a proyección dentro de 2025-2050 pero mostramos en el punto más cercano.
+        // OPCION elegante: Mostrar una línea de tendencia + marcador circular. Pero haremos que la barra del año más cercano al slider refleje el valor dinámico.
+        // El slider selecciona año: 2025 a 2050. Determinamos el índice más cercano dentro de añosBase.
+        let idxCercano = 0;
+        let minDiff = Infinity;
+        añosBase.forEach((yearStr, idx) => {
+            let yearNum = parseInt(yearStr);
+            let diff = Math.abs(yearNum - añoSlider);
+            if (diff < minDiff) {
+                minDiff = diff;
+                idxCercano = idx;
+            }
+        });
+        const datasetDinamico = [...valoresHistoricos];
+        datasetDinamico[idxCercano] = nuevoValor;
+        
+        chartEstrés = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: añosBase,
+                datasets: [
+                    {
+                        label: 'Estrés hídrico (%) · Uso del agua disponible',
+                        data: datasetDinamico,
+                        backgroundColor: (context) => {
+                            const index = context.dataIndex;
+                            const añoLabel = añosBase[index];
+                            if (parseInt(añoLabel) === añoSlider) {
+                                return '#e67e5e';  // color destacado naranja para el año interactivo
+                            } else if (parseInt(añoLabel) >= 2040) {
+                                return '#d9534f';
+                            }
+                            return '#2c9e8c';
+                        },
+                        borderRadius: 10,
+                        borderSkipped: false,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.8,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let val = context.raw;
+                                return `Estrés hídrico: ${val}% (umbral crítico >80%)`;
+                            }
+                        }
+                    },
+                    legend: { position: 'top', labels: { font: { size: 11, weight: 'bold' } } },
+                },
+                scales: {
+                    y: {
+                        title: { display: true, text: 'Porcentaje de estrés hídrico (%)', font: { weight: 'bold' } },
+                        min: 30,
+                        max: 100,
+                        grid: { color: '#cfe6e0' }
+                    },
+                    x: {
+                        title: { display: true, text: 'Año', font: { weight: 'bold' } }
+                    }
+                }
+            }
+        });
+        return { idxCercano, nuevoValor, añoSlider };
+    }
+    
+    // =================== GRÁFICO 2: Ahorro potencial aguas grises en Región del Biobío ===================
+    // Datos: Consumo promedio diario regional aproximado (hogares) litros/día y ahorro según % implementación.
+    // Estimación: Población Biobío ~1.6M personas, 550 mil viviendas aprox. Consumo doméstico promedio 150L/persona/día -> 240M litros/día en hogares.
+    // El potencial de aguas grises (sin incluir WC) representa aprox 40-50% del agua doméstica. Escenario conservador: cada vivienda reutilizando eficientemente ahorra ~100 litros/día.
+    // Escalamos: 100 litros/día por vivienda que implementa reutilización.
+    const viviendasRegion = 580000; // 580 mil viviendas aprox
+    const ahorroPorViviendaDiario = 120; // litros ahorrados por día al reutilizar aguas grises (duchas + lavamanos)
+    
+    const ctx2 = document.getElementById('graficoAhorro').getContext('2d');
+    let chartAhorro;
+    
+    function actualizarGraficoAhorro(porcentaje) {
+        const viviendasImplementan = Math.round(viviendasRegion * (porcentaje / 100));
+        const ahorroTotalLitros = viviendasImplementan * ahorroPorViviendaDiario;
+        const ahorroMillones = (ahorroTotalLitros / 1_000_000).toFixed(1);
+        // Datos para gráfico de barras: mostrar agua potable consumida (sin reutilización) vs ahorro logrado / reducción.
+        // Mostrar comparativa: consumo actual sin reutilización (usualmente toda el agua potable) y cuánta agua se ahorra con reutilización.
+        const consumoTotalDiarioSinReuso = viviendasRegion * 450; // aprox 450 litros/vivienda/día (promedio mixto) -> 261M l/d
+        // con reutilización, el ahorro desplaza agua potable
+        const aguaAhorrada = ahorroTotalLitros;
+        const aguaPotableRestante = Math.max(0, consumoTotalDiarioSinReuso - aguaAhorrada);
+        
+        if (chartAhorro) chartAhorro.destroy();
+        
+        chartAhorro = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['💧 Consumo de agua potable SIN reutilización', '🔄 Agua ahorrada con aguas grises', '🚰 Agua potable restante con reutilización'],
+                datasets: [
+                    {
+                        label: 'Miles de m³ por día (equivalente) · Región Biobío',
+                        data: [
+                            (consumoTotalDiarioSinReuso / 1000).toFixed(1),
+                            (aguaAhorrada / 1000).toFixed(1),
+                            (aguaPotableRestante / 1000).toFixed(1)
+                        ],
+                        backgroundColor: ['#4b8b82', '#2c9e8c', '#ffb347'],
+                        borderRadius: 12,
+                        barPercentage: 0.6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                let valM3 = ctx.raw;
+                                let litros = valM3 * 1000;
+                                if (ctx.dataIndex === 0) return `Consumo actual: ~${valM3} mil m³/día (${(litros/1e6).toFixed(1)} millones L/día)`;
+                                if (ctx.dataIndex === 1) return `💦 Ahorro: ${valM3} mil m³/día → ${(litros/1e6).toFixed(1)} millones de litros diarios`;
+                                return `Agua potable necesaria: ${valM3} mil m³/día (reducción significativa)`;
+                            }
+                        }
+                    },
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        title: { display: true, text: 'Miles de m³ por día' },
+                        beginAtZero: true,
+                        grid: { color: '#bfdad3' }
+                    }
+                }
+            }
+        });
+        
+        // actualizar descripción
+        const infoDiv = document.getElementById('infoAhorro');
+        const litrosMillones = (ahorroTotalLitros / 1_000_000).toFixed(2);
+        infoDiv.innerHTML = `💡 Con un <strong>${porcentaje}%</strong> de hogares reutilizando aguas grises (duchas, lavamanos, lavaderos) se ahorrarían <strong>${litrosMillones} millones de litros/día</strong> en la región. <br> 🌱 Esto equivale a abastecer ~${Math.round(ahorroTotalLitros / 100)} hogares diarios. ¡Impacto tangible contra la crisis!`;
+        return ahorroTotalLitros;
+    }
+    
+    // Inicializar ambos gráficos
+    crearGraficoEstrés(84, 2040);  // valor 84% año 2040 base
+    actualizarGraficoAhorro(30);
+    
+    // ---------- Interactividad gráfico 1 (slider estrés) ----------
+    const sliderAnio = document.getElementById('sliderAnio');
+    const añoSpan = document.getElementById('añoSeleccionado');
+    const descEstrés = document.getElementById('descripcionEstrés');
+    
+    function actualizarEstrésPorAño(año) {
+        // cálculo de estrés en función año (tendencia)
+        let estres;
+        if (año <= 2020) estres = 72 - (2020 - año) * 0.7;
+        else if (año <= 2050) {
+            let t = (año - 2020) / 30;
+            estres = 72 + t * (89 - 72);
+        } else estres = 89;
+        estres = Math.min(94, Math.max(45, Math.round(estres)));
+        if (año < 1990) estres = 45;
+        const resultado = crearGraficoEstrés(estres, año);
+        descEstrés.innerHTML = `📍 <strong>Año ${año}:</strong> Estrés hídrico estimado en <strong>${estres}%</strong> del agua renovable utilizada. ${estres >= 80 ? '⚠️ Umbral crítico (>80%) → se requiere reutilización de aguas grises urgente.' : 'Aún margen de acción, pero la tendencia empeora. Reutilizar reduce presión.'} Según WRI, Chile será uno de los más afectados.`;
+        añoSpan.innerText = año;
+    }
+    
+    sliderAnio.addEventListener('input', (e) => {
+        let año = parseInt(e.target.value);
+        añoSpan.innerText = año;
+        actualizarEstrésPorAño(año);
+    });
+    
+    document.getElementById('resetEstrésBtn').addEventListener('click', () => {
+        sliderAnio.value = "2040";
+        añoSpan.innerText = "2040";
+        actualizarEstrésPorAño(2040);
+    });
+    
+    // ---------- Interactividad gráfico 2 ----------
+    const sliderViviendas = document.getElementById('sliderViviendas');
+    const porcentajeSpan = document.getElementById('porcentajeValue');
+    
+    function actualizarPorcentajeAhorro(val) {
+        porcentajeSpan.innerText = val + '%';
+        actualizarGraficoAhorro(val);
+    }
+    
+    sliderViviendas.addEventListener('input', (e) => {
+        let val = parseInt(e.target.value);
+        actualizarPorcentajeAhorro(val);
+    });
+    
+    document.getElementById('resetAhorroBtn').addEventListener('click', () => {
+        sliderViviendas.value = "60";
+        actualizarPorcentajeAhorro(60);
+    });
+    
+    // initial tooltips extra para mejor comprension
+    const infoBox2 = document.getElementById('infoAhorro');
+    infoBox2.style.borderLeftColor = "#2c9e8c";
+    // mensaje adicional sobre ley
+    const badge = document.querySelector('.badge-agua');
+    if(badge) badge.style.cursor = "pointer";
+</script>
+</body>
+</html>
